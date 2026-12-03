@@ -23,7 +23,7 @@ export default {
   websiteUrl: '',
 
   // REQUIRED: date this version takes effect, e.g. '1 December 2026'.
-  lastUpdated: '27 November 2026',
+  lastUpdated: '3 December 2026',
 
   // Android package name of the MMDM Launcher app on Google Play (from the app source).
   launcherPackage: 'com.mobil80.mmdm.launcher',

@@ -92,7 +92,8 @@
           <li>device groups, device policies and their settings;</li>
           <li>the apps chosen for devices, and wallpaper or branding images uploaded for the Launcher;</li>
           <li>enrollment tokens used to add devices;</li>
-          <li>commands sent to devices (such as lock, reboot, reset password, lost mode or clearing app data) and their status;</li>
+          <li>commands sent to devices (such as lock, reboot, reset password, lost mode, clearing app data, ringing the device, showing a message on it, or requesting a device report) and their status;</li>
+          <li>the text of messages that administrators send to be shown on a device;</li>
           <li>an activity log of which administrator created or changed these items, and when.</li>
         </ul>
 
@@ -121,22 +122,26 @@
 
         <h3>{{ config.productName }} Launcher app</h3>
         <p>
-          The Launcher replaces the device's home screen. It shows the apps the organization allows, the organization's
-          wallpaper and branding, and the device's battery, network and storage status. It uses the following Android
-          permissions and does not ask the device user for any runtime permission.
+          The Launcher replaces the device's home screen. It shows the apps the organization allows and the
+          organization's wallpaper and branding, and it sends device reports to the organization's
+          {{ config.productName }} console when the organization turns them on. It never asks the device user for a
+          permission: on a managed device, the organization's device policy grants the location permission to it.
         </p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Permission</th><th scope="col">Why it is used</th></tr></thead>
             <tbody>
-              <tr><td>Internet</td><td>To register the device with the {{ config.productName }} backend, receive setting updates, and download the organization's wallpaper and branding images over HTTPS.</td></tr>
-              <tr><td>Network state</td><td>To show whether the device is connected, and to wait for a connection before downloading.</td></tr>
+              <tr><td>Internet</td><td>To register the device with the {{ config.productName }} backend, send device reports, receive setting updates and commands, and download the organization's wallpaper and branding images over HTTPS.</td></tr>
+              <tr><td>Network state and Wi-Fi state</td><td>To show whether the device is connected, to wait for a connection before sending, and to include the current network in device reports.</td></tr>
+              <tr><td>Location (precise, approximate and in the background)</td><td>To include the device's location in device reports, only when the organization's policy turns location on. Granted by the organization's policy, not by the device user.</td></tr>
               <tr><td>Set wallpaper</td><td>To apply the organization's wallpaper to the home and lock screens.</td></tr>
-              <tr><td>Run at startup</td><td>To restore its settings and registration after the device restarts.</td></tr>
+              <tr><td>Run at startup</td><td>To restore its settings and registration, and send a device report, after the device restarts.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>The Launcher sends the following to the {{ config.productName }} backend:</p>
+
+        <h4>Registration</h4>
+        <p>To connect the device to its organization, the Launcher sends the {{ config.productName }} backend:</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Information</th><th scope="col">Details</th></tr></thead>
@@ -144,42 +149,55 @@
               <tr>
                 <td>Device identifiers</td>
                 <td>
-                  The device identifier and enrollment identifiers set by the organization in the app's management
-                  configuration, or, if no device identifier is set, the Android ID assigned to this app on the device.
+                  The device and enrollment identifiers and a device secret set by the organization in the app's
+                  management configuration, or, if no device identifier is set, the Android ID assigned to this app on the
+                  device.
                 </td>
               </tr>
-              <tr>
-                <td>Push token</td>
-                <td>The Firebase Cloud Messaging registration token, which lets the backend tell the Launcher that its settings changed.</td>
-              </tr>
-              <tr>
-                <td>Device details</td>
-                <td>Manufacturer, model and Android version.</td>
-              </tr>
-              <tr>
-                <td>App status</td>
-                <td>The Launcher's version, and which app is set as the default home screen.</td>
-              </tr>
-              <tr>
-                <td>Timestamps</td>
-                <td>When each report was created.</td>
-              </tr>
+              <tr><td>Push token</td><td>The Firebase Cloud Messaging registration token, which lets the backend send settings and commands to the Launcher.</td></tr>
+              <tr><td>App status</td><td>Manufacturer, model, Android version, the Launcher's version, and which app is the default home screen.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>It registers when it is first set up, after a restart or app update, when its configuration or push token changes, and every 12 hours.</p>
+
+        <h4>Device reports</h4>
+        <p>
+          When the organization turns on device reports in its device policy, the Launcher sends a report to the
+          {{ config.productName }} backend on a schedule set by the organization (every 30 minutes by default, between 15
+          minutes and 4 hours), after the device restarts, when the network comes back after a missed report, and when
+          an administrator requests one from the console. A report contains:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Information</th><th scope="col">Details</th></tr></thead>
+            <tbody>
+              <tr><td>Location</td><td>Latitude and longitude, accuracy, altitude, speed and direction, and how the location was found (GPS or network). Only when the organization's policy includes location.</td></tr>
+              <tr><td>Battery</td><td>Charge level, whether and how it is charging, battery health, temperature and voltage.</td></tr>
+              <tr><td>Storage and memory</td><td>Total and free storage (including an SD card if present), total and available memory.</td></tr>
+              <tr><td>Network</td><td>Connection type and status; for Wi-Fi the network name (SSID), access point address (BSSID), signal strength, link speed and frequency; for mobile networks the carrier name, signal level and roaming status; the device's IP addresses.</td></tr>
+              <tr><td>Device details</td><td>Manufacturer, model, serial number (provided by the organization's policy), Android version and security patch level, build, time since the last restart, time zone and language.</td></tr>
+              <tr><td>Screen and app status</td><td>Whether the screen is on, its brightness and orientation; the Launcher's version and whether the device is in kiosk mode.</td></tr>
+              <tr><td>Installed apps</td><td>The apps that have a home screen icon, with their version and whether they are built-in or enabled. Sent once a day, or when the list changes.</td></tr>
+              <tr><td>Report details</td><td>A report identifier, when it was captured, and why it was sent.</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          It sends this information when it is first set up, after a restart or app update, when its configuration or
-          push token changes, and every 12 hours.
+          If the device is offline, reports are kept in the Launcher's private storage and sent when it is back online.
+          The organization's administrators can see the reports, including the device's location on a map, in the
+          {{ config.productName }} console.
+        </p>
+
+        <h4>Commands and messages</h4>
+        <p>
+          Administrators can ring the device (it plays an alarm sound for a short time, even in silent mode, until it is
+          stopped) and show a message from the organization on its screen. The Launcher only acts on commands addressed
+          to its own device.
         </p>
         <p>
-          On the device, the Launcher reads the list of launchable apps (to show the ones the organization allows) and
-          battery, network and storage status (to display them). This information stays on the device and is not sent
-          to {{ config.productName }}.
-        </p>
-        <p>
-          The Launcher does not access contacts, messages, call logs, location, camera, microphone, photos or files, does
-          not send the list of installed apps, and does not collect hardware identifiers such as serial number, IMEI or
-          phone number.
+          The Launcher does not access contacts, messages, call logs, the camera, the microphone, photos or files, and
+          does not collect the IMEI or phone number.
         </p>
 
         <h3>Information from Google's Android Management API</h3>
@@ -195,13 +213,22 @@
       <section :id="sections[3].id" class="policy-section">
         <h2><span class="num">04</span>{{ sections[3].title }}</h2>
         <p>
-          The {{ config.productName }} Launcher does not request location permissions and does not collect device
-          location. The {{ config.productName }} console and backend do not include a device location feature.
+          The {{ config.productName }} Launcher collects the device's location only when the organization that manages
+          the device turns on device reports with location in its device policy. The organization's policy then grants
+          the Launcher location access and keeps location turned on, so the device user is not asked and cannot switch
+          it off on a managed device.
         </p>
         <p>
-          Device policies applied through {{ config.productName }} can include settings that control the device's own
-          location features. These settings change how the device behaves; they do not send the device's location to
-          {{ config.productName }}.
+          The Launcher reads the location when it sends a device report: on the organization's schedule (every 30
+          minutes by default), after a restart, and when an administrator uses "Locate now" or requests a report. This
+          includes times when the Launcher is not on screen. The location is sent to the {{ config.productName }}
+          backend over HTTPS and shown to the organization's administrators, with its history, in the console, where they
+          can open it in Google Maps or share a link to it.
+        </p>
+        <p>
+          The location is used only to let the organization find and manage its own devices. It is not used for
+          advertising and is not sold or shared with anyone else. When location is off in the policy, reports are sent
+          without it.
         </p>
       </section>
 
@@ -213,7 +240,8 @@
           <li>create and verify accounts, sign administrators in, and control who can access each account;</li>
           <li>enroll devices and apply the policies, apps and commands the organization chooses;</li>
           <li>deliver the organization's Launcher settings, wallpaper and branding to its devices;</li>
-          <li>show device status and policy compliance in the console;</li>
+          <li>show device status, device reports, location and policy compliance in the console;</li>
+          <li>carry out the commands administrators send, such as ringing a device, showing a message or requesting a report;</li>
           <li>keep the service secure, investigate problems and prevent misuse.</li>
         </ul>
         <p>
@@ -229,7 +257,7 @@
         <ul>
           <li><strong>AWS AppSync and Amazon API Gateway</strong> receive requests from the console and the Launcher over HTTPS.</li>
           <li><strong>AWS Lambda</strong> runs the backend logic.</li>
-          <li><strong>Amazon DynamoDB</strong> stores account, device, policy, group, enrollment and command records.</li>
+          <li><strong>Amazon DynamoDB</strong> stores account, device, policy, group, enrollment and command records, and device reports.</li>
           <li><strong>Amazon Cognito</strong> manages administrator accounts and sign-in.</li>
           <li><strong>Amazon S3</strong> stores files uploaded by administrators, such as wallpaper and branding images, which devices download through time-limited links.</li>
         </ul>
@@ -308,12 +336,18 @@
             Section 13.
           </li>
           <li>
+            <strong>Device reports</strong>, including location history, are kept while the organization uses
+            {{ config.productName }}, so the organization can see the history of its devices. To request deletion, email
+            us at the address in Section 13.
+          </li>
+          <li>
             <strong>Devices</strong> can be removed by the organization's administrators in the console. Enrollment tokens
             can be revoked there too.
           </li>
           <li>
             <strong>On the device</strong>, the Launcher's data stays in private app storage until the app is
-            uninstalled or the device is reset. Uninstalling the Launcher or resetting the device removes it.
+            uninstalled or the device is reset. Reports waiting to be sent are removed once they are sent. Uninstalling
+            the Launcher or resetting the device removes all of it.
           </li>
         </ul>
       </section>
