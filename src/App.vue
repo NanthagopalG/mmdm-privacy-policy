@@ -125,7 +125,7 @@
           The Launcher replaces the device's home screen. It shows the apps the organization allows and the
           organization's wallpaper and branding, and it sends device reports to the organization's
           {{ config.productName }} console when the organization turns them on. It never asks the device user for a
-          permission: on a managed device, the organization's device policy grants the location permission to it.
+          permission: on a managed device, the organization's device policy grants the location and phone state permissions to it.
         </p>
         <div class="table-wrap">
           <table>
@@ -134,6 +134,8 @@
               <tr><td>Internet</td><td>To register the device with the {{ config.productName }} backend, send device reports, receive setting updates and commands, and download the organization's wallpaper and branding images over HTTPS.</td></tr>
               <tr><td>Network state and Wi-Fi state</td><td>To show whether the device is connected, to wait for a connection before sending, and to include the current network in device reports.</td></tr>
               <tr><td>Location (precise, approximate and in the background)</td><td>To include the device's location in device reports, only when the organization's policy turns location on. Granted by the organization's policy, not by the device user.</td></tr>
+              <tr><td>Phone state</td><td>To include the device's SIM cards in device reports (slot, carrier, mobile network code and country) and to notice when a SIM card is inserted, removed or swapped. It is not used to read the phone number, the SIM card number (ICCID), the IMEI or calls. Granted by the organization's policy, not by the device user.</td></tr>
+              <tr><td>Bluetooth (Android 11 and earlier)</td><td>To include whether Bluetooth is on in device reports. The Launcher does not scan for, connect to or list Bluetooth devices.</td></tr>
               <tr><td>Set wallpaper</td><td>To apply the organization's wallpaper to the home and lock screens.</td></tr>
               <tr><td>Run at startup</td><td>To restore its settings and registration, and send a device report, after the device restarts.</td></tr>
             </tbody>
@@ -165,8 +167,9 @@
         <p>
           When the organization turns on device reports in its device policy, the Launcher sends a report to the
           {{ config.productName }} backend on a schedule set by the organization (every 30 minutes by default, between 15
-          minutes and 4 hours), after the device restarts, when the network comes back after a missed report, and when
-          an administrator requests one from the console. A report contains:
+          minutes and 4 hours), after the device restarts, when the network comes back after a missed report, when
+          an administrator requests one from the console, and straight away (at most once a minute) when Bluetooth is
+          turned on or off, the SIM cards change, or the battery drops below 20, 15, 10 or 5 percent. A report contains:
         </p>
         <div class="table-wrap">
           <table>
@@ -176,6 +179,9 @@
               <tr><td>Battery</td><td>Charge level, whether and how it is charging, battery health, temperature and voltage.</td></tr>
               <tr><td>Storage and memory</td><td>Total and free storage (including an SD card if present), total and available memory.</td></tr>
               <tr><td>Network</td><td>Connection type and status; for Wi-Fi the network name (SSID), access point address (BSSID), signal strength, link speed and frequency; for mobile networks the carrier name, signal level and roaming status; the device's IP addresses.</td></tr>
+              <tr><td>SIM cards</td><td>The SIM state and number of SIM cards and, for each active SIM, its slot, carrier name, mobile network code and country. Not the phone number or the SIM card number (ICCID).</td></tr>
+              <tr><td>Bluetooth</td><td>Whether Bluetooth is turned on.</td></tr>
+              <tr><td>Processor</td><td>Processor usage, number of cores and temperature, only on devices that let apps read them.</td></tr>
               <tr><td>Device details</td><td>Manufacturer, model, serial number (provided by the organization's policy), Android version and security patch level, build, time since the last restart, time zone and language.</td></tr>
               <tr><td>Screen and app status</td><td>Whether the screen is on, its brightness and orientation; the Launcher's version and whether the device is in kiosk mode.</td></tr>
               <tr><td>Installed apps</td><td>The apps that have a home screen icon, with their version and whether they are built-in or enabled. Sent once a day, or when the list changes.</td></tr>
@@ -188,11 +194,18 @@
           The organization's administrators can see the reports, including the device's location on a map, in the
           {{ config.productName }} console.
         </p>
+        <p>
+          The organization can set alerts on this information, for example low battery, low storage, a device that
+          stopped reporting, a SIM change or Bluetooth being turned on. When an alert starts, {{ config.productName }}
+          notifies the organization's administrators in the console and by email (to the administrators or the email
+          addresses the organization chooses) with the device's name, serial number, group and the value that caused
+          the alert, and, if the organization chooses, shows a message or plays a short sound on the device.
+        </p>
 
         <h4>Commands and messages</h4>
         <p>
           Administrators can ring the device (it plays an alarm sound for a short time, even in silent mode, until it is
-          stopped) and show a message from the organization on its screen. The Launcher only acts on commands addressed
+          stopped) and show a message from the organization on its screen, now or at a time they choose. The Launcher only acts on commands addressed
           to its own device.
         </p>
         <p>
